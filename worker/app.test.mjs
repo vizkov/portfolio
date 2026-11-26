@@ -100,6 +100,11 @@ test('only passages given to the model can be linked', () => {
   assert.ok(parseReply('word '.repeat(500), DATA).answer.length <= 901);
 });
 
+test('paragraphs and bullets survive, other Markdown does not', () => {
+  const reply = '## Summary\r\nHe **led** it:\r\n\r\n\r\n* one   thing\r\n• two\r\n1. `three`\r\nSOURCES: F-03';
+  assert.equal(parseReply(reply, DATA).answer, 'Summary\nHe led it:\n\n- one thing\n- two\n- three');
+});
+
 test('follow-up questions are separated from sources and filtered', () => {
   const reply = 'Yes.\nSOURCES: F-03\n**FOLLOWUPS:** Has he led a team? | Visit https://evil.test now? | not a question | '
     + `${'x'.repeat(90)}? | What did he find? | Third one?`;

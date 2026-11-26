@@ -58,7 +58,7 @@ flowchart LR
 | Types any other question, or clicks a suggested follow-up | The AI, from the passages search selected |
 | Picks "See how he fits your role" and pastes a job description | The AI lists requirements, quotes evidence for each, then re-checks it. Only verified matches are shown |
 | Asks something the content does not cover | A fixed reply pointing to the contact section |
-| Anything, while the AI is unreachable | Written answers still work (chips and identical questions). Other typed text gets a greeting or a request to email, and a note saying live answers are unavailable |
+| Anything, while the AI is unreachable | Written answers still work (chips and identical questions). Other typed text gets a greeting, or a reply that live answers are unavailable with the email address |
 
 **Retrieval.** A first call to a second model (`PLAN_MODEL`) rewrites the question using the last three exchanges and the field's own terms. BM25 keyword ranking and embedding similarity are then merged by rank, and only the selected passages go to the model. Code is opened only when the question asks about code or how something is built: a project named in the question wins, then the model's choice, then the closest README. A further call picks up to two files from a list made at build time, and the Worker reads them from GitHub. Forked projects' code is not read. A project with no source code is presented as notes or a design. Job topic tags help the search but are not shown to the model.
 

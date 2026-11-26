@@ -202,6 +202,19 @@
     return s;
   }
 
+  // Answer text as paragraphs and bullet lists ("- " lines). Text only, never HTML.
+  function answerText(text) {
+    var kids = [], list = null;
+    String(text).split('\n').forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      if (line.indexOf('- ') !== 0) { list = null; kids.push(el('p', { text: line })); return; }
+      if (!list) { list = el('ul'); kids.push(list); }
+      list.appendChild(el('li', { text: line.slice(2) }));
+    });
+    return el('div', { class: 'chat-text' }, kids);
+  }
+
   function chat() {
     var df = CFG.dialogflow || {}, email = CFG.contactEmail || '';
     var endpoint = (CFG.chat || {}).endpoint || '';
@@ -226,7 +239,7 @@
       var links = el('div', { class: 'chat-links' }, (s.sections || []).filter(function (x) { return document.getElementById(x[0]); }).map(function (x) {
         return el('a', { href: '#' + x[0], class: 'chat-link', text: x[1] + ' →' });
       }));
-      var ans = el('div', { class: 'chat-msg chat-bot' }, [s.a, links.childNodes.length ? el('div', { class: 'chat-links-label', text: 'Read more' }) : null, links.childNodes.length ? links : null]);
+      var ans = el('div', { class: 'chat-msg chat-bot' }, [answerText(s.a), links.childNodes.length ? el('div', { class: 'chat-links-label', text: 'Read more' }) : null, links.childNodes.length ? links : null]);
       log.insertBefore(ans, chips);
       syncChips();
       log.scrollTop = asked.offsetTop - 14;
@@ -303,8 +316,9 @@
       }).then(function (data) {
         if (typeof data.answer !== 'string' || !data.answer) throw new Error('no answer');
         var links = (Array.isArray(data.links) ? data.links : []).filter(safe).slice(0, 3).map(chatLink);
-        noteText.data = AI_NOTE;
-        pending.textContent = data.answer;
+        note.hidden = false;
+        pending.textContent = '';
+        pending.appendChild(answerText(data.answer));
         remember(question, data.answer);
         if (links.length) {
           pending.appendChild(el('div', { class: 'chat-links-label', text: 'Read more' }));
@@ -315,7 +329,7 @@
       }).catch(function (error) {
         console.warn('Chat: no AI answer, using the built-in one (' + error.message + ')');
         asked.remove(); pending.remove();
-        noteText.data = OFFLINE_NOTE;
+        note.hidden = true;
         fallback();
       }).then(function () {
         clearTimeout(timer);
@@ -328,7 +342,7 @@
       if (/^(hi|hello|hey|yo|good (morning|afternoon|evening))\b/i.test(text) && text.split(/\s+/).length <= 3) {
         reply(text, ['Hello. Ask about Saksham’s work, or pick a topic below.']); return;
       }
-      reply(text, ['I can’t answer that right now. Try a suggested question, or email ', el('a', { href: 'mailto:' + email, text: email }), '.']);
+      reply(text, ['Live answers are unavailable right now. Anything else: ', el('a', { href: 'mailto:' + email, text: email })]);
     }
     function ask(text) {
       text = text.trim().slice(0, 200);
@@ -429,11 +443,10 @@
     }
 
     log.appendChild(chips);
-    var AI_NOTE = 'AI answers can be wrong. Don’t type private information. Contact: ';
-    var OFFLINE_NOTE = 'Live answers are unavailable right now. Anything else: ';
-    // The note says which kind of answer the visitor is getting
-    var noteText = document.createTextNode(endpoint ? AI_NOTE : OFFLINE_NOTE);
-    log.appendChild(el('div', { class: 'chat-note' }, [noteText, el('a', { href: 'mailto:' + email, text: email })]));
+    // shown only while answers come from the AI
+    var note = el('div', { class: 'chat-note' }, ['AI answers can be wrong. Don’t type private information. Contact: ', el('a', { href: 'mailto:' + email, text: email })]);
+    note.hidden = !endpoint;
+    log.appendChild(note);
 
     var input = el('input', { type: 'text', maxlength: '200', autocomplete: 'off', 'aria-label': 'Your question', placeholder: 'Ask about his work, or pick one' });
     var send = el('button', { type: 'submit', text: 'Send' });

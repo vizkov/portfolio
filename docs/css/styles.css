@@ -176,6 +176,11 @@ df-messenger{z-index:60;position:fixed;bottom:20px;right:20px;--df-messenger-fon
 .chat-log > .chat-user:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
 .chat-user::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 9px; background: #0f766e; border-radius: 50%; vertical-align: .08em; }
 .chat-bot { margin-top: 6px; }
+.chat-text p, .chat-text ul { margin: 0; }
+.chat-text > :not(:first-child) { margin-top: 8px; }
+.chat-text ul { padding-left: 18px; list-style: square; }
+.chat-text li + li { margin-top: 4px; }
+.chat-text li::marker { color: #0f766e; }
 .chat-bot a { color: #0f766e; }
 .chat-links-label { color: #5a5a57; margin-top: 10px; }
 .chat-links { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
