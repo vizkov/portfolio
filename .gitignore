@@ -1,0 +1,5 @@
+worker/knowledge.json
+worker/files.json
+node_modules/
+.wrangler/
+.dev.vars

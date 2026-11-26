@@ -25,53 +25,78 @@
   /* ------------------------------------------------------------------ *
    * Expand / collapse: work history, case studies, features, skills
    * ------------------------------------------------------------------ */
-  function setPanel(panel, label, ctl, open, labels) {
-    if (panel) panel.hidden = !open;
-    if (label) label.textContent = open ? (labels ? labels[0] : OPEN_LABEL) : (labels ? labels[1] : CLOSED_LABEL);
-    if (ctl) ctl.setAttribute('aria-expanded', String(open));
+  // A "grow box" animates open through the .is-open class; other panels use [hidden]
+  function isOpen(panel) { return panel.classList.contains('grow-box') ? panel.classList.contains('is-open') : !panel.hidden; }
+  function setPanel(panel, label, ctls, open) {
+    if (panel.classList.contains('grow-box')) panel.classList.toggle('is-open', open); else panel.hidden = !open;
+    if (label) label.textContent = open ? OPEN_LABEL : CLOSED_LABEL;
+    ctls.forEach(function (c) { c.setAttribute('aria-expanded', String(open)); });
   }
 
-  // Work history ("The record")
-  var jobs = $$('[data-js=job]');
-  function setJob(job, open) { setPanel($('[data-js=job-more]', job), $('[data-js=job-label]', job), job, open); }
-  function jobOpen(job) { return !$('[data-js=job-more]', job).hidden; }
-  function syncJobsAll() { var b = $('[data-js=jobs-all]'); if (b) b.textContent = jobs.every(jobOpen) ? 'Collapse all' : 'Open all entries'; }
-  jobs.forEach(function (job) {
-    var toggle = function () { setJob(job, !jobOpen(job)); syncJobsAll(); };
-    job.addEventListener('click', toggle);
-    job.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
-  });
-  var jobsAll = $('[data-js=jobs-all]');
-  if (jobsAll) jobsAll.addEventListener('click', function () { var all = jobs.every(jobOpen); jobs.forEach(function (j) { setJob(j, !all); }); syncJobsAll(); });
+  // Collapsing an entry whose top has scrolled off screen: glide back to it
+  function keepInView(node) {
+    if (node.getBoundingClientRect().top >= 0) return;
+    var t0 = performance.now();
+    (function step() {
+      var d = node.getBoundingClientRect().top - 24;
+      window.scrollBy({ top: d * 0.16, left: 0, behavior: 'instant' });
+      var t = performance.now() - t0;
+      if (t < 1400 && (t < 700 || Math.abs(d) > 2)) requestAnimationFrame(step);
+    })();
+  }
 
-  // Case studies ("Lessons")
-  var cases = $$('[data-js=case]');
-  function setCase(c, open) { setPanel($('[data-js=case-more]', c), $('[data-js=case-label]', c), $('[data-js=case-toggle]', c), open); }
-  function caseOpen(c) { return !$('[data-js=case-more]', c).hidden; }
-  function syncCasesAll() { var b = $('[data-js=cases-all]'); if (b) b.textContent = cases.every(caseOpen) ? 'Fold all stories' : 'Read all stories'; }
-  cases.forEach(function (c) {
-    $('[data-js=case-toggle]', c).addEventListener('click', function () { setCase(c, !caseOpen(c)); syncCasesAll(); });
+  // A set of entries with an optional "Read all" / "Close all" button
+  function group(items, allButton, set, opened) {
+    function sync() { if (allButton) allButton.textContent = items.every(opened) ? 'Close all' : 'Read all'; }
+    if (allButton) allButton.addEventListener('click', function () {
+      var all = items.every(opened);
+      items.forEach(function (i) { set(i, !all); });
+      sync();
+    });
+    return {
+      toggle: function (item) { var open = !opened(item); if (!open) keepInView(item); set(item, open); sync(); },
+      open: function (item) { set(item, true); sync(); }
+    };
+  }
+
+  // Work history ("The record"): the whole entry is the control
+  var jobEls = $$('[data-js=job]');
+  var jobs = group(jobEls, $('[data-js=jobs-all]'),
+    function (j, open) { setPanel($('[data-js=job-more]', j), $('[data-js=job-label]', j), [j], open); },
+    function (j) { return isOpen($('[data-js=job-more]', j)); });
+  jobEls.forEach(function (job) {
+    job.addEventListener('click', function () { jobs.toggle(job); });
+    job.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jobs.toggle(job); } });
   });
-  var casesAll = $('[data-js=cases-all]');
-  if (casesAll) casesAll.addEventListener('click', function () { var all = cases.every(caseOpen); cases.forEach(function (c) { setCase(c, !all); }); syncCasesAll(); });
+
+  // Case studies ("Lessons"): the heading block and the link under the story both toggle
+  var caseEls = $$('[data-js=case]');
+  var cases = group(caseEls, $('[data-js=cases-all]'),
+    function (c, open) {
+      setPanel($('[data-js=case-more]', c), $('[data-js=case-label]', c), $$('[data-js=case-toggle]', c), open);
+      c.classList.toggle('case-open', open);
+    },
+    function (c) { return isOpen($('[data-js=case-more]', c)); });
+  caseEls.forEach(function (c) {
+    $$('[data-js=case-toggle]', c).forEach(function (b) { b.addEventListener('click', function () { cases.toggle(c); }); });
+  });
 
   // Features ("Continue reading")
   $$('[data-js=feat-toggle]').forEach(function (btn) {
     var more = $('[data-js=feat-more]', btn.closest('article'));
     btn.setAttribute('aria-expanded', 'false');
-    btn.addEventListener('click', function () { setPanel(more, btn, btn, more.hidden); });
+    btn.addEventListener('click', function () { setPanel(more, btn, [btn], !isOpen(more)); });
   });
 
   // Skills groups (+ / −)
-  $$('[data-js=skill-toggle]').forEach(function (btn) {
-    var items = $$('[data-js=skill-item]', btn.parentElement), icon = $('[data-js=skill-icon]', btn);
-    btn.addEventListener('click', function () {
-      var open = items.length && items[0].hidden;
-      items.forEach(function (i) { i.hidden = !open; });
-      if (icon) icon.textContent = open ? '−' : '+';
-      btn.setAttribute('aria-expanded', String(open));
-    });
-  });
+  var skillBtns = $$('[data-js=skill-toggle]');
+  var skills = group(skillBtns, $('[data-js=skills-all]'),
+    function (btn, open) {
+      setPanel($('[data-js=skill-panel]', btn.parentElement), null, [btn], open);
+      $('[data-js=skill-icon]', btn).textContent = open ? '−' : '+';
+    },
+    function (btn) { return isOpen($('[data-js=skill-panel]', btn.parentElement)); });
+  skillBtns.forEach(function (btn) { btn.addEventListener('click', function () { skills.toggle(btn); }); });
 
   /* ------------------------------------------------------------------ *
    * In-page links: open a case study before scrolling to it
@@ -79,7 +104,8 @@
   function goTo(id) {
     var el = document.getElementById(id);
     if (!el) return false;
-    if (el.matches('[data-js=case]') && !caseOpen(el)) { setCase(el, true); syncCasesAll(); }
+    if (el.matches('[data-js=case]')) cases.open(el);
+    if (el.matches('[data-js=job]')) jobs.open(el);
     setTimeout(function () {
       // offsetTop ignores the reveal animation's transforms, so the target is exact
       var y = 0; for (var n = el; n; n = n.offsetParent) y += n.offsetTop;
@@ -122,7 +148,7 @@
     if (el._cp !== cp) { el._cp = cp; el.style.clipPath = cp; el.style.webkitClipPath = cp; }
   }
   function mark() {
-    var ids = ['#top', '#cv', '#skills', '#work', '#off-cv', '#kind-words', '#contact'], cur = ids[0];
+    var ids = ['#top', '#off-cv', '#work', '#cv', '#skills', '#kind-words', '#contact'], cur = ids[0];
     ids.forEach(function (h) { var el = $(h); if (el && el.getBoundingClientRect().top < 160) cur = h; });
     $$('[data-navlink]').forEach(function (a) { var c = a.getAttribute('data-navlink') === cur ? '#0f766e' : '#151412'; if (a._c !== c) { a._c = c; a.style.color = c; } });
     if (!nav || !wrap || getComputedStyle(wrap).display === 'none') return;
@@ -178,6 +204,7 @@
 
   function chat() {
     var df = CFG.dialogflow || {}, email = CFG.contactEmail || '';
+    var endpoint = (CFG.chat || {}).endpoint || '';
     var live = df.projectId && df.agentId && !/^YOUR_/.test(df.projectId) && !/^YOUR_/.test(df.agentId);
 
     // Built-in panel
@@ -193,6 +220,7 @@
       chipsLabel.hidden = !chips.querySelector('.chat-chip');
     }
     function say(question, s) {
+      remember(question, s.a);
       var asked = el('div', { class: 'chat-msg chat-user', text: question });
       log.insertBefore(asked, chips);
       var links = el('div', { class: 'chat-links' }, (s.sections || []).filter(function (x) { return document.getElementById(x[0]); }).map(function (x) {
@@ -205,29 +233,22 @@
     }
     (CFG.starters || []).forEach(function (s, i) {
       var b = el('button', { type: 'button', class: 'chat-chip', text: s.q });
-      b.addEventListener('click', function () { b.remove(); say(s.q, s); });
+      b.addEventListener('click', function () {
+        if (waiting) return;
+        b.remove();
+        clearFollowups();
+        say(s.q, s);
+      });
       chipFor[i] = b;
       chips.appendChild(b);
     });
 
-    // Offline keyword match: free text is scored against each starter's (and each
-    // extra topic's) question, answer, section labels and `keywords`. A greeting or an
-    // F-nn case-study id is handled first. No match -> point to email.
-    var STOP = /^(the|and|for|are|was|his|her|him|she|has|have|had|you|your|can|could|would|does|did|what|who|how|why|when|where|which|with|about|tell|any|that|this|there|their|from|into|than|then|saksham)$/;
-    function words(t, keepStop) {
-      return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter(function (w) { return (w.length > 2 || w === 'ai') && (keepStop || !STOP.test(w)); }).map(function (w) { return w.length > 3 ? w.replace(/(ing|es|s)$/, '') : w; });
-    }
+    // Starter chips, and typed questions identical to a written one, show that written answer.
+    // Everything else (other typed questions, suggested follow-ups, job descriptions) goes to
+    // the AI backend when `chat.endpoint` is set in config.js. If it is not set or gives no
+    // answer, typed text gets a greeting or says so: it is never guessed from keywords, which
+    // answered questions about other people with facts about him.
     var pool = (CFG.starters || []).concat(CFG.topics || []);
-    function best(text) {
-      var q = words(text), qAll = words(text, true), top = null, topScore = 0;
-      pool.forEach(function (st, i) {
-        var kw = words((st.keywords || []).join(' '), true), body = words([st.q, st.a].concat((st.sections || []).map(function (x) { return x[1]; })).join(' '));
-        var sc = 0;
-        qAll.forEach(function (w) { if (kw.indexOf(w) > -1) sc += 2; else if (q.indexOf(w) > -1 && body.indexOf(w) > -1) sc += 1; });
-        if (sc > topScore) { topScore = sc; top = i; }
-      });
-      return topScore >= 2 ? top : null;
-    }
     function reply(question, kids) {
       var asked = el('div', { class: 'chat-msg chat-user', text: question });
       log.insertBefore(asked, chips);
@@ -235,32 +256,190 @@
       syncChips();
       log.scrollTop = asked.offsetTop - 14;
     }
-    function ask(text) {
-      text = text.trim().slice(0, 200);
-      if (!text) return;
+    // Follow-up questions the AI suggests with an answer; replaced by the next question
+    var followups = [], askedBefore = {};
+    // the last few exchanges go with each question, so "and that one?" makes sense
+    var talk = [];
+    function remember(q, a) { talk = talk.concat({ q: q, a: a.slice(0, 600) }).slice(-3); }
+    function clearFollowups() {
+      followups.forEach(function (b) { b.remove(); });
+      followups = [];
+    }
+    function showFollowups(list) {
+      var shown = $$('.chat-chip', chips).map(function (b) { return b.textContent.toLowerCase(); });
+      followups = (Array.isArray(list) ? list : []).filter(function (q) {
+        return typeof q === 'string' && q && q.length <= 80 && !askedBefore[q.toLowerCase()] && shown.indexOf(q.toLowerCase()) < 0;
+      }).slice(0, 2).map(function (q) {
+        var b = el('button', { type: 'button', class: 'chat-chip', text: q });
+        b.addEventListener('click', function () { if (!waiting) ask(q); });
+        return b;
+      });
+      // suggestions go first, above the remaining starter questions
+      var first = chipsLabel.nextSibling;
+      followups.forEach(function (b) { chips.insertBefore(b, first); });
+      if (followups.length) syncChips();
+    }
+
+    // The reply is untrusted: it is shown as text, and only these link targets are accepted
+    var SAFE_LINK = /^(#[\w-]+$|https:\/\/(medium\.com|github\.com)\/)/;
+    var waiting = false;
+    function askBackend(question, fallback) {
+      clearFollowups();
+      askedBefore[question.toLowerCase()] = true;
+      var asked = el('div', { class: 'chat-msg chat-user', text: question });
+      var pending = el('div', { class: 'chat-msg chat-bot', text: 'Thinking…' });
+      log.insertBefore(asked, chips);
+      log.insertBefore(pending, chips);
+      syncChips();
+      log.scrollTop = asked.offsetTop - 14;
+      waiting = true; send.disabled = true;
+      var abort = new AbortController(), timer = setTimeout(function () { abort.abort(); }, 20000);
+      fetch(endpoint, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: question, history: talk }),
+        signal: abort.signal, credentials: 'omit'
+      }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (data) {
+        if (typeof data.answer !== 'string' || !data.answer) throw new Error('no answer');
+        var links = (Array.isArray(data.links) ? data.links : []).filter(safe).slice(0, 3).map(chatLink);
+        noteText.data = AI_NOTE;
+        pending.textContent = data.answer;
+        remember(question, data.answer);
+        if (links.length) {
+          pending.appendChild(el('div', { class: 'chat-links-label', text: 'Read more' }));
+          pending.appendChild(el('div', { class: 'chat-links' }, links));
+        }
+        showFollowups(data.followups);
+        log.scrollTop = asked.offsetTop - 14;
+      }).catch(function (error) {
+        console.warn('Chat: no AI answer, using the built-in one (' + error.message + ')');
+        asked.remove(); pending.remove();
+        noteText.data = OFFLINE_NOTE;
+        fallback();
+      }).then(function () {
+        clearTimeout(timer);
+        waiting = false; send.disabled = false;
+      });
+    }
+
+    // What typed text gets without the AI
+    function builtIn(text) {
       if (/^(hi|hello|hey|yo|good (morning|afternoon|evening))\b/i.test(text) && text.split(/\s+/).length <= 3) {
         reply(text, ['Hello. Ask about Saksham’s work, or pick a topic below.']); return;
       }
-      var fm = text.match(/\bf[-\s]?(\d{1,2})\b/i);
-      if (fm) {
-        var id = 'F-' + ('0' + fm[1]).slice(-2), node = document.getElementById(id), h = node && node.querySelector('h3');
-        if (h) { say(text, { a: 'That is a case study on the page.', sections: [[id, h.textContent]] }); return; }
-      }
-      var i = best(text);
-      if (i === null) {
-        reply(text, ['I can’t answer that here yet. Try one of the topics below, or email ', el('a', { href: 'mailto:' + email, text: email }), '.']);
-        return;
-      }
-      if (chipFor[i] && chipFor[i].parentNode) chipFor[i].remove();
-      say(text, pool[i]);
+      reply(text, ['I can’t answer that right now. Try a suggested question, or email ', el('a', { href: 'mailto:' + email, text: email }), '.']);
     }
+    function ask(text) {
+      text = text.trim().slice(0, 200);
+      if (!text) return;
+      // a question you have already answered word for word needs no model
+      var plain = function (t) { return t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+      var known = pool.filter(function (p) { return plain(p.q) === plain(text); })[0];
+      if (known) {
+        var i = pool.indexOf(known);
+        if (chipFor[i]) chipFor[i].remove();
+        clearFollowups();
+        say(text, known);
+      } else if (endpoint) askBackend(text, function () { builtIn(text); }); else builtIn(text);
+    }
+    // Role match (job description): a larger box replaces the question input while it is open
+    var fitForm = null;
+    function safe(l) {
+      return l && typeof l.label === 'string' && SAFE_LINK.test(l.href)
+        && (l.href.charAt(0) !== '#' || document.getElementById(l.href.slice(1)));
+    }
+    function chatLink(l) {
+      var inPage = l.href.charAt(0) === '#';
+      var attrs = { href: l.href, class: 'chat-link', text: l.label + (inPage ? ' →' : ' ↗') };
+      if (!inPage) { attrs.target = '_blank'; attrs.rel = 'noopener'; }
+      return el('a', attrs);
+    }
+    function showFit(box, data) {
+      box.textContent = '';
+      if (data.notAJob) { box.textContent = 'That doesn’t read like a job description. Paste the role’s requirements.'; return; }
+      var text = function (v) { return typeof v === 'string' ? v : ''; };
+      var matches = Array.isArray(data.matches) ? data.matches.slice(0, 8) : [];
+      if (matches.length) box.appendChild(el('div', { class: 'chat-links-label', text: 'Where his experience matches' }));
+      matches.forEach(function (m) {
+        box.appendChild(el('div', { class: 'chat-fit-item' }, [el('strong', { text: text(m.requirement) }),
+          el('div', { text: '“' + text(m.evidence) + '” (' + text(m.source) + ')' }), m.link && safe(m.link) ? chatLink(m.link) : null]));
+      });
+      box.appendChild(el('div', { class: 'chat-fit-item' }, [
+        matches.length ? 'Matched by AI from his site, posts and projects. To discuss the whole role: ' : 'To discuss this role, reach out to him: ',
+        chatLink({ href: '#contact', label: 'Contact' })]));
+    }
+    function checkFit(job) {
+      clearFollowups();
+      var asked = el('div', { class: 'chat-msg chat-user', text: 'My role' });
+      var box = el('div', { class: 'chat-msg chat-bot', text: 'Matching his experience to your role…' });
+      log.insertBefore(asked, chips);
+      log.insertBefore(box, chips);
+      syncChips();
+      log.scrollTop = asked.offsetTop - 14;
+      waiting = true; send.disabled = true;
+      var abort = new AbortController(), timer = setTimeout(function () { abort.abort(); }, 60000);
+      fetch(endpoint.replace(/\/ask$/, '/fit'), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jobDescription: job }),
+        signal: abort.signal, credentials: 'omit'
+      }).then(function (r) {
+        if (r.ok) return r.json();
+        return r.json().catch(function () { return {}; }).then(function (body) {
+          throw new Error(body.error === 'daily limit' ? body.error : 'HTTP ' + r.status);
+        });
+      }).then(function (data) {
+        showFit(box, data);
+      }).catch(function (error) {
+        console.warn('Chat: role match failed (' + error.message + ')');
+        box.textContent = error.message === 'HTTP 429' ? 'Too many requests. Try again in a minute, or email '
+          : error.message === 'daily limit' ? 'Role matching has reached today’s limit. Try again tomorrow, or send the role to '
+          : 'Matching is unavailable right now. Send the role to ';
+        box.appendChild(el('a', { href: 'mailto:' + email, text: email }));
+      }).then(function () {
+        clearTimeout(timer);
+        waiting = false; send.disabled = false;
+        log.scrollTop = asked.offsetTop - 14;
+      });
+    }
+    function closeFit() {
+      if (!fitForm) return;
+      fitForm.remove(); fitForm = null; form.hidden = false;
+    }
+    function openFit() {
+      if (waiting || fitForm) return;
+      var area = el('textarea', { rows: '7', maxlength: '4000', 'aria-label': 'Job description', placeholder: 'Paste the job description (at least a few lines)' });
+      var hint = el('div', { class: 'chat-fit-hint', role: 'status', text: 'Sent to an AI service. Remove anything confidential.' });
+      var cancel = el('button', { type: 'button', text: 'Cancel' });
+      fitForm = el('form', { class: 'chat-fit' }, [area, hint, el('div', { class: 'chat-fit-actions' }, [cancel, el('button', { type: 'submit', text: 'See the match' })])]);
+      cancel.addEventListener('click', function () { closeFit(); input.focus(); });
+      fitForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var job = area.value.trim();
+        if (job.length < 80) { hint.textContent = 'That is too short: paste at least a few lines.'; return; }
+        closeFit(); checkFit(job);
+      });
+      form.hidden = true;
+      panel.appendChild(fitForm);
+      area.focus();
+    }
+    if (endpoint) {
+      var fitChip = el('button', { type: 'button', class: 'chat-chip chat-fit-chip', text: 'See how he fits your role' });
+      fitChip.addEventListener('click', openFit);
+      chips.appendChild(fitChip);
+    }
+
     log.appendChild(chips);
-    log.appendChild(el('div', { class: 'chat-note' }, ['Live answers aren’t connected yet. Anything else: ', el('a', { href: 'mailto:' + email, text: email })]));
+    var AI_NOTE = 'AI answers can be wrong. Don’t type private information. Contact: ';
+    var OFFLINE_NOTE = 'Live answers are unavailable right now. Anything else: ';
+    // The note says which kind of answer the visitor is getting
+    var noteText = document.createTextNode(endpoint ? AI_NOTE : OFFLINE_NOTE);
+    log.appendChild(el('div', { class: 'chat-note' }, [noteText, el('a', { href: 'mailto:' + email, text: email })]));
 
     var input = el('input', { type: 'text', maxlength: '200', autocomplete: 'off', 'aria-label': 'Your question', placeholder: 'Ask about his work, or pick one' });
-    var form = el('form', { class: 'chat-input' }, [input, el('button', { type: 'submit', text: 'Send' })]);
-    form.addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); input.value = ''; input.focus(); });
-    var panel = el('div', { class: 'chat-panel', role: 'dialog', 'aria-label': df.title || 'Ask the Dispatch', id: 'chat-panel', hidden: '' }, [
+    var send = el('button', { type: 'submit', text: 'Send' });
+    var form = el('form', { class: 'chat-input' }, [input, send]);
+    form.addEventListener('submit', function (e) { e.preventDefault(); if (waiting) return; ask(input.value); input.value = ''; input.focus(); });
+    var panel = el('div', { class: 'chat-panel', role: 'dialog', 'aria-label': df.title || 'Ask the Dispatch', id: 'chat-panel' }, [
       el('div', { class: 'chat-head' }, [el('div', { class: 'chat-title', text: df.title || 'Ask the Dispatch' }), el('div', { class: 'chat-sub', text: df.subtitle || '' })]),
       log,
       form
@@ -276,17 +455,18 @@
     var dev = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
     function seen() { if (dev) return; btn.classList.add('chat-seen'); try { sessionStorage.setItem('chatSeen', '1'); } catch (e) {} }
     try { if (!dev && sessionStorage.getItem('chatSeen')) btn.classList.add('chat-seen'); } catch (e) {}
+    function isShown() { return panel.classList.contains('chat-open'); }
     function setOpen(open) {
       if (open) seen();
-      panel.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+      panel.classList.toggle('chat-open', open); btn.setAttribute('aria-expanded', String(open));
       btn.setAttribute('aria-label', open ? 'Close the assistant' : 'Ask the Dispatch');
       openIco.style.display = open ? 'none' : ''; closeIco.style.display = open ? '' : 'none';
       if (open) { var f = $('.chat-chip', panel) || input; f.focus(); }
     }
-    btn.addEventListener('click', function () { setOpen(panel.hidden); });
+    btn.addEventListener('click', function () { setOpen(!isShown()); });
     // On phones the open panel covers the page: close it once a section link is followed
     log.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.chat-link') && window.innerWidth <= 600) setOpen(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { setOpen(false); btn.focus(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isShown()) { setOpen(false); btn.focus(); } });
     document.body.appendChild(box);
 
     if (!live) return;

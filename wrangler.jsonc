@@ -1,0 +1,40 @@
+{
+  // The chat backend (Cloudflare Worker). Deploy with `npm run deploy`.
+  // Stay on the Workers Free plan: when the daily AI allowance runs out, requests fail
+  // instead of being billed.
+  "name": "portfolio-chat",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": false },
+
+  "ai": { "binding": "AI" },
+
+  // Remembers which Medium posts were found deleted, and the passage vectors for
+  // semantic search. Created on first deploy.
+  "kv_namespaces": [{ "binding": "POSTS" }],
+
+  // Per visitor IP (approximate, counted per Cloudflare location): 5 questions and
+  // 2 job-description checks a minute
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "FIT_LIMITER", "namespace_id": "1002", "simple": { "limit": 2, "period": 60 } }
+  ],
+
+  "vars": {
+    // Sites allowed to call the Worker (scheme and host only). `npm run dev` overrides this.
+    "ALLOWED_ORIGINS": "https://vizkov.github.io",
+    // "workers-ai" or "gemini". For Gemini set MODEL to a Gemini model ID and add the
+    // GEMINI_API_KEY secret.
+    "PROVIDER": "workers-ai",
+    "MODEL": "@cf/openai/gpt-oss-20b",
+    "MAX_TOKENS": "1000",
+    // Model that rewrites the question for search and picks code files to read; it keeps to
+    // the short output format. Remove to use MODEL.
+    "PLAN_MODEL": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+    "FIT_MAX_TOKENS": "1800",
+    // Embedding model for semantic search; remove to use keywords only
+    "EMBED_MODEL": "@cf/baai/bge-m3",
+    // "low", "medium" or "high" for reasoning models; remove for others
+    "REASONING_EFFORT": "low"
+  }
+}
