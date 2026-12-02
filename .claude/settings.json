@@ -1,7 +1,20 @@
 {
   "hooks": {
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "node tools/sync-masters.mjs --check", "timeout": 20 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node tools/sync-masters.mjs --check",
+            "timeout": 20
+          },
+          {
+            "type": "command",
+            "command": "node tools/git-behind.mjs",
+            "timeout": 15
+          }
+        ]
+      }
     ]
   }
 }
