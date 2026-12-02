@@ -101,16 +101,39 @@
   /* ------------------------------------------------------------------ *
    * In-page links: open a case study before scrolling to it
    * ------------------------------------------------------------------ */
+  function flash(tt, id) {
+    var fired = false, fb;
+    function fire() {
+      if (fired) return; fired = true; clearTimeout(fb);
+      var pr = tt.parentElement;
+      var row = id === 'contact' ? (document.getElementById('contact') || tt) : (pr && pr.getBoundingClientRect().height < 90) ? pr : tt;
+      [tt, row].forEach(function (n) { n.classList.remove('title-flash', 'row-flash'); });
+      void tt.offsetWidth;
+      tt.classList.add('title-flash'); row.classList.add('row-flash');
+      setTimeout(function () { tt.classList.remove('title-flash'); row.classList.remove('row-flash'); }, 2700);
+    }
+    fb = setTimeout(fire, 2200);
+    window.addEventListener('scrollend', function () { setTimeout(fire, 80); }, { once: true });
+  }
   function goTo(id) {
     var el = document.getElementById(id);
     if (!el) return false;
     if (el.matches('[data-js=case]')) cases.open(el);
     if (el.matches('[data-js=job]')) jobs.open(el);
     setTimeout(function () {
+      // Land below the section index: the page itself for page sections, the element for the rest
+      var sn = $('[data-strip]'), bar = (sn ? sn.getBoundingClientRect().height : 0) + 8, gap = 24, target = el;
+      if (id === 'bylines' || id === 'cv' || id === 'about') gap = bar;
+      if (['off-cv', 'work', 'skills', 'kind-words', 'contact'].indexOf(id) > -1) {
+        var pg = el.closest('[data-page]'); if (pg) { target = pg; gap = bar; }
+      }
       // offsetTop ignores the reveal animation's transforms, so the target is exact
-      var y = 0; for (var n = el; n; n = n.offsetParent) y += n.offsetTop;
-      window.scrollTo({ top: y - 24, behavior: 'smooth' });
+      var y = 0; for (var n = target; n; n = n.offsetParent) y += n.offsetTop;
+      window.scrollTo({ top: y - gap, behavior: 'smooth' });
       history.replaceState(null, '', '#' + id);
+      var tt = id === 'contact' || id === 'bylines' ? target.querySelector('[data-flash]')
+        : target.matches('h1,h2,h3') ? target : (target.querySelector('h2') || target.querySelector('h3'));
+      if (tt && id !== 'top') flash(tt, id);
     }, 60);
     return true;
   }
@@ -128,48 +151,44 @@
     $$('[data-fit]').forEach(function (s) {
       s.style.fontSize = '';
       var w = s.parentElement.clientWidth, sw = s.offsetWidth;
-      if (w && sw) s.style.fontSize = Math.min(84, parseFloat(getComputedStyle(s).fontSize) * w / sw * 0.995) + 'px';
+      if (!w || !sw) return;
+      var size = parseFloat(getComputedStyle(s).fontSize);
+      // Text width does not scale exactly with font size (hinting), so measure again and correct
+      for (var i = 0; i < 3; i++) {
+        size = Math.min(112, size * w / sw);
+        s.style.fontSize = size + 'px';
+        sw = s.offsetWidth;
+      }
     });
   }
 
   /* ------------------------------------------------------------------ *
-   * Floating "In this edition" index: highlights the current section
-   * and is clipped to the page it sits over (split across page breaks)
+   * Section index: the strip under the masthead highlights the current section;
+   * a copy slides down from the top edge once the strip has scrolled away
    * ------------------------------------------------------------------ */
-  var nav = $('#floatnav nav'), wrap = $('#floatnav');
-  function place() { var fs = $('[data-grid][data-reveal]'); if (wrap && fs) wrap.style.top = fs.offsetTop + 'px'; }
-  function clipTo(el, bands) {
-    var nt = el.getBoundingClientRect().top, nh = el.offsetHeight, segs = [];
-    bands.forEach(function (b) { var a = Math.max(0, Math.round(b.top - nt)), z = Math.min(nh, Math.round(b.bot - nt)); if (z > a) segs.push([a, z]); });
-    var o = segs.length ? 1 : 0;
-    if (el._o !== o) { el._o = o; el.style.opacity = o; el.style.pointerEvents = o ? 'auto' : 'none'; }
-    var cp = !segs.length ? 'inset(0 0 100% 0)' : (segs.length === 1 && segs[0][0] === 0 && segs[0][1] >= nh) ? 'none'
-      : 'polygon(' + segs.map(function (s) { return '0 ' + s[0] + 'px,100% ' + s[0] + 'px,100% ' + s[1] + 'px,0 ' + s[1] + 'px'; }).join(',') + ')';
-    if (el._cp !== cp) { el._cp = cp; el.style.clipPath = cp; el.style.webkitClipPath = cp; }
-  }
+  var bar = $('#stickybar'), strip = $('[data-strip]');
   function mark() {
-    var ids = ['#top', '#off-cv', '#work', '#cv', '#skills', '#kind-words', '#contact'], cur = ids[0];
-    ids.forEach(function (h) { var el = $(h); if (el && el.getBoundingClientRect().top < 160) cur = h; });
+    var vh = window.innerHeight, ids = ['#bylines', '#about', '#off-cv', '#work', '#skills', '#cv', '#kind-words', '#contact'], cur = ids[0];
+    ids.forEach(function (h) {
+      var el = $(h);
+      if (el && el.getBoundingClientRect().top < (h === '#contact' ? vh * 0.7 : h === '#cv' ? Math.max(160, vh * 0.3) : Math.max(160, vh * 0.45))) cur = h;
+    });
+    if (vh + window.scrollY >= document.documentElement.scrollHeight - 4) cur = ids[ids.length - 1];
+    var fb = $('.chat-fallback'), mn = $('#top');
+    if (fb && mn) { var rr = Math.max(0, Math.round(document.documentElement.clientWidth - mn.getBoundingClientRect().right - 46)); if (fb._r !== rr) { fb._r = rr; fb.style.right = rr + 'px'; } }
     $$('[data-navlink]').forEach(function (a) { var c = a.getAttribute('data-navlink') === cur ? '#0f766e' : '#151412'; if (a._c !== c) { a._c = c; a.style.color = c; } });
-    if (!nav || !wrap || getComputedStyle(wrap).display === 'none') return;
-    var w = wrap.getBoundingClientRect(), vh = window.innerHeight, full = Math.max(380, vh - 110), h0 = nav._h || full;
-    var natural = Math.min(Math.max(w.top, 20), w.bottom - h0);
-    var bands = $$('[data-page]').map(function (p) {
-      var bb = p.getBoundingClientRect(); if (bb.bottom <= 0 || bb.top >= vh) return null;
-      var st = $('[data-stats]', p), fs = st ? $('[data-grid]', p) : null;
-      var top = st && fs ? fs.getBoundingClientRect().top : p.firstElementChild.getBoundingClientRect().bottom + 20;
-      var bot = (st || p.lastElementChild).getBoundingClientRect().top - 16;
-      return bot > top ? { top: top, bot: bot, st: st, fs: fs } : null;
-    }).filter(Boolean);
-    var dom = null, best = 0;
-    bands.forEach(function (b) { var o = Math.min(b.bot, natural + h0) - Math.max(b.top, natural); if (o > best) { best = o; dom = b; } });
-    var h = dom && dom.st && dom.fs ? Math.min(full, dom.fs.offsetHeight) : full;
-    if (nav._h !== h) { nav._h = h; nav.style.height = h + 'px'; }
-    clipTo(nav, bands);
+    if (bar && strip) {
+      var on = strip.getBoundingClientRect().bottom < 0 ? 1 : 0;
+      if (bar._on !== on) {
+        bar._on = on; bar.style.transform = on ? 'none' : 'translateY(-110%)'; bar.style.pointerEvents = on ? 'auto' : 'none';
+        bar.setAttribute('aria-hidden', on ? 'false' : 'true');
+        $$('a', bar).forEach(function (x) { x.tabIndex = on ? 0 : -1; });
+      }
+    }
   }
   var raf = 0;
   function tick() { cancelAnimationFrame(raf); raf = requestAnimationFrame(mark); }
-  function layout() { fit(); place(); mark(); }
+  function layout() { fit(); mark(); }
 
   /* ------------------------------------------------------------------ *
    * Reveal-on-scroll
@@ -452,16 +471,21 @@
     var send = el('button', { type: 'submit', text: 'Send' });
     var form = el('form', { class: 'chat-input' }, [input, send]);
     form.addEventListener('submit', function (e) { e.preventDefault(); if (waiting) return; ask(input.value); input.value = ''; input.focus(); });
-    var panel = el('div', { class: 'chat-panel', role: 'dialog', 'aria-label': df.title || 'Ask the Dispatch', id: 'chat-panel' }, [
-      el('div', { class: 'chat-head' }, [el('div', { class: 'chat-title', text: df.title || 'Ask the Dispatch' }), el('div', { class: 'chat-sub', text: df.subtitle || '' })]),
+    var panel = el('div', { class: 'chat-panel', role: 'dialog', 'aria-label': df.title || 'Ask the Press', id: 'chat-panel' }, [
+      el('div', { class: 'chat-head' }, [el('div', { class: 'chat-sub', text: df.subtitle || '' })]),
       log,
       form
     ]);
-    var openIco = icon('M4 5h16v11H9l-5 4zM8 9h8M8 12h5', 24);
-    openIco.setAttribute('class', 'chat-ico chat-talk');
-    var closeIco = icon('M6 6l12 12M18 6L6 18', 22);
-    closeIco.style.display = 'none';
-    var btn = el('button', { type: 'button', class: 'chat-bubble', 'aria-controls': 'chat-panel', 'aria-expanded': 'false', 'aria-label': 'Ask the Dispatch' }, [openIco, closeIco]);
+    // Design's side tab: a closed face (speech bubble + "Ask the Press") and an open face (close cross)
+    var openIco = icon('M6 6l12 12M18 6L6 18', 22);
+    openIco.setAttribute('class', 'chat-ico');
+    var talkIco = icon('M4 5h16v11H9l-5 4zM8 9h8M8 12h5', 20);
+    talkIco.setAttribute('class', 'chat-ico chat-talk');
+    var label = el('span', { class: 'chat-pill-label' }, ['Ask', document.createElement('br'), 'the', document.createElement('br'), 'Press']);
+    var btn = el('button', { type: 'button', class: 'chat-bubble', 'aria-controls': 'chat-panel', 'aria-expanded': 'false', 'aria-label': df.title || 'Ask the Press' }, [
+      el('span', { class: 'chat-face chat-face-open' }, [openIco]),
+      el('span', { class: 'chat-face chat-face-closed' }, [talkIco, label])
+    ]);
     var box = el('div', { class: 'chat-fallback' }, [panel, btn]);
     // Stop the idle nudge for the rest of the session once the visitor has opened the chat
     // (Skipped on localhost so the nudge always plays while developing.)
@@ -472,11 +496,12 @@
     function setOpen(open) {
       if (open) seen();
       panel.classList.toggle('chat-open', open); btn.setAttribute('aria-expanded', String(open));
-      btn.setAttribute('aria-label', open ? 'Close the assistant' : 'Ask the Dispatch');
-      openIco.style.display = open ? 'none' : ''; closeIco.style.display = open ? '' : 'none';
+      btn.setAttribute('aria-label', open ? 'Close the assistant' : (df.title || 'Ask the Press'));
+      btn.classList.toggle('is-open', open);
       if (open) { var f = $('.chat-chip', panel) || input; f.focus(); }
     }
     btn.addEventListener('click', function () { setOpen(!isShown()); });
+    $$('[data-js=chat-open]').forEach(function (b) { b.addEventListener('click', function () { setOpen(!isShown()); }); });
     // On phones the open panel covers the page: close it once a section link is followed
     log.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.chat-link') && window.innerWidth <= 600) setOpen(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isShown()) { setOpen(false); btn.focus(); } });
@@ -485,7 +510,7 @@
     if (!live) return;
     // Live Dialogflow widget
     var m = el('df-messenger', { 'project-id': df.projectId, 'agent-id': df.agentId, location: df.location || 'global', 'language-code': df.languageCode || 'en', 'max-query-length': '-1' },
-      [el('df-messenger-chat-bubble', { 'chat-title': df.title || 'Ask the Dispatch', 'chat-subtitle': df.subtitle || '', 'placeholder-text': 'e.g. What did he find at the bank?' })]);
+      [el('df-messenger-chat-bubble', { 'chat-title': df.title || 'Ask the Press', 'chat-subtitle': df.subtitle || '', 'placeholder-text': 'e.g. What did he find at the bank?' })]);
     document.body.appendChild(m);
     var sc = el('script', { src: df.scriptUrl, async: '' });
     sc.onerror = function () { m.remove(); };

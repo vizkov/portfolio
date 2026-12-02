@@ -29,12 +29,12 @@ Netlify, Cloudflare Pages and Vercel work the same way: set the publish director
 | "Vol. VI · No. 6": years · months of experience, updates monthly | `config.js` → `experience` |
 | Expand/collapse: record entries, case studies, features, skill groups | `script.js` |
 | `#F-01` … links (stat tiles, chat) open the case study, then scroll to it | `script.js` → `goTo` |
-| Floating "In this edition" index: highlights the current section and splits across page breaks | `script.js` → `mark` |
+| "In this edition" strip under the masthead: highlights the current section; a copy slides down from the top edge once the strip scrolls away | `script.js` → `mark` |
 | Headline lines sized to the full column width | `script.js` → `fit` |
 | Fade-in on scroll (off when the visitor prefers reduced motion) | `script.js` → `reveal` |
 | Chat assistant | see below |
 
-## Chat assistant ("Ask the Dispatch")
+## Chat assistant ("Ask the Press")
 The chat bubble on this site is an AI assistant that lets a recruiter or hiring manager ask what they would ask in a first conversation. It answers from public content only: the page, written answers, Medium posts and public GitHub projects, including their source code. It is built with plain JavaScript on the page and a Cloudflare Worker behind it (retrieval-augmented generation). This site and its assistant are Saksham Chawla’s own project.
 
 ```mermaid

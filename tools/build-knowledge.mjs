@@ -42,11 +42,11 @@ const BLOCK = new Set(('article aside blockquote button div figcaption figure fo
   + 'ol p pre section table tr ul').split(' '));
 // Controls and decoration that carry no content
 const SKIP_TAGS = new Set(['nav', 'script', 'style', 'svg']);
-const SKIP_HOOKS = new Set(['case-label', 'cases-all', 'feat-toggle', 'job-label', 'jobs-all', 'skill-icon', 'skills-all', 'volno']);
+const SKIP_HOOKS = new Set(['case-label', 'cases-all', 'chat-open', 'feat-toggle', 'job-label', 'jobs-all', 'skill-icon', 'skills-all', 'volno']);
 // The skill lists sit beside the #skills heading rather than inside it
 const SKILL_HOOKS = new Set(['skill-toggle', 'skill-panel']);
 // Calls to action and labels that would only add noise
-const NOISE = /Read\s*↗|Read the story →|Get the PDF ↓|On Medium ↗|Live verified|■/g;
+const NOISE = /Read\s*↗|Read the story →|Continue reading →|More in Stories, p\.3 →|Get the PDF ↓|On Medium ↗|Live verified|Clients anonymised|Behind the side work|From the mailbag|■/g;
 
 function fail(message) {
   console.error(message);
@@ -61,7 +61,7 @@ const squash = (text) => text.replace(/\s+/g, ' ');
 // The running masthead and the page-number footer repeated on every page
 function isPageFurniture(node) {
   const text = plain(node);
-  return /—\s*\d+\s*—/.test(text) && text.includes('Open to relocation') && text.length < 80;
+  return /—\s*\d+\s*—/.test(text) && text.length < 80;
 }
 
 // the row of topic chips under a job title: unlabelled, it reads like a list of work done
@@ -90,7 +90,7 @@ function blocks(node, section, out) {
       if (!isElement(kid)) continue; // comments
       const { name } = kid;
       const a = kid.attribs;
-      if (SKIP_TAGS.has(name) || a.id === 'floatnav' || SKIP_HOOKS.has(a['data-js']) || isPageFurniture(kid)
+      if (SKIP_TAGS.has(name) || a.id === 'floatnav' || a.id === 'stickybar' || SKIP_HOOKS.has(a['data-js']) || isPageFurniture(kid)
         || plain(kid).trim() === '■' || (name === 'p' && plain(kid).includes(PLACEHOLDER))) continue;
       if (name === 'br') {
         line += ' ';

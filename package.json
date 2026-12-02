@@ -5,7 +5,8 @@
     "knowledge": "node tools/build-knowledge.mjs",
     "dev": "npm run knowledge && wrangler dev --var ALLOWED_ORIGINS:http://localhost:8080",
     "deploy": "npm run knowledge && wrangler deploy",
-    "test": "node --test"
+    "test": "node --test",
+    "sync": "node tools/sync-masters.mjs"
   },
   "devDependencies": {
     "htmlparser2": "12.0.0",

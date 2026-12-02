@@ -5,7 +5,7 @@
 window.PORTFOLIO_CONFIG = {
   /* AI answers for typed questions: the Worker's address ending in /ask, for example
      'https://portfolio-chat.YOUR-SUBDOMAIN.workers.dev/ask'. Empty = written answers only. */
-  chat: { endpoint: 'https://portfolio-chat.chawla-saksham08.workers.dev/ask' },
+  chat: { endpoint: 'http://localhost:8787/ask' },
 
   /* Dialogflow CX Messenger. Leave the YOUR_… placeholders to keep the built-in
      starter-question panel; set real IDs to load Google's live chat widget instead. */
@@ -15,7 +15,7 @@ window.PORTFOLIO_CONFIG = {
     location: 'global',
     languageCode: 'en',
     scriptUrl: 'https://www.gstatic.com/dialogflow-console/fast/df-messenger/prod/v1/df-messenger.js',
-    title: 'Ask the Dispatch',
+    title: 'Ask the Press',
     subtitle: "Questions about Saksham's work"
   },
 

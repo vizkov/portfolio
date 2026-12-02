@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "node tools/sync-masters.mjs --check", "timeout": 20 }] }
+    ]
+  }
+}

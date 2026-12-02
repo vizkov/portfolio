@@ -1,0 +1,23 @@
+{
+  "repo": "vizkov/my-job-radar",
+  "files": {
+    "profile/general-resume/resume.pdf": {
+      "sha": "0e998b598a5be9af74f63398c22b79533829ba8a",
+      "dest": "docs/assets/Saksham-Chawla-Resume.pdf"
+    },
+    "profile/career/master_resume.md": {
+      "sha": "81871a46a463a45566526c0341fba95dff8b3f34",
+      "dest": "content/masters/master_resume.md"
+    },
+    "profile/career/stories.md": {
+      "sha": "2b7b5e8a225e162827d8fc2c9c2a6f6a6f6c0682",
+      "dest": "content/masters/stories.md"
+    },
+    "profile/career/cover_blocks.md": {
+      "sha": "c4581d94fd8c031684496aead3b27d8adfab7c98",
+      "dest": "content/masters/cover_blocks.md"
+    }
+  },
+  "commit": "4bfd6aa4a7fef7ab048a5e740c9dcff8c73f1e46",
+  "syncedAt": "2026-12-02T17:57:35.075Z"
+}

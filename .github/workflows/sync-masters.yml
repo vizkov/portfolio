@@ -1,0 +1,33 @@
+name: Sync masters
+on:
+  schedule: [{ cron: '17 6 * * *' }]
+  workflow_dispatch:
+  repository_dispatch: { types: [masters-updated] }
+permissions: { contents: write, issues: write }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: sync
+        env: { GH_TOKEN: '${{ secrets.MASTERS_TOKEN }}' }
+        run: |
+          set +e
+          node tools/sync-masters.mjs | tee out.txt
+          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      - name: Token problem -> open an issue
+        if: steps.sync.outputs.code == '2'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh issue list --state open --search 'Rotate MASTERS_TOKEN in:title' --json number --jq length | grep -qx 0 || exit 0
+          gh issue create --title 'Rotate MASTERS_TOKEN' --body 'Sync from the masters repo got 401/403/404. The fine-grained PAT is probably expired. Create a new one (read-only Contents on the masters repo) and update the MASTERS_TOKEN Actions secret. The site still serves the last synced copy.'
+      - name: Commit the changes to main
+        if: steps.sync.outputs.code == '0'
+        run: |
+          git add docs/assets/Saksham-Chawla-Resume.pdf content/masters tools/masters-manifest.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions'; git config user.email 'actions@users.noreply.github.com'
+          git commit -m 'Sync from masters' -m "$(cat out.txt)"
+          git push
