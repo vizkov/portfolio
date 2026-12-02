@@ -24,6 +24,7 @@ jobs:
           gh issue list --state open --search 'Rotate MASTERS_TOKEN in:title' --json number --jq length | grep -qx 0 || exit 0
           gh issue create --title 'Rotate MASTERS_TOKEN' --body 'Sync from the masters repo got 401/403/404. The fine-grained PAT is probably expired. Create a new one (read-only Contents on the masters repo) and update the MASTERS_TOKEN Actions secret. The site still serves the last synced copy.'
       - name: Commit the changes to main
+        id: commit
         if: steps.sync.outputs.code == '0'
         run: |
           git add docs/assets/Saksham-Chawla-Resume.pdf content/masters tools/masters-manifest.json
@@ -31,3 +32,10 @@ jobs:
           git config user.name 'github-actions'; git config user.email 'actions@users.noreply.github.com'
           git commit -m 'Sync from masters' -m "$(cat out.txt)"
           git push
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+      - name: Notify by issue (GitHub emails the assignee)
+        if: steps.commit.outputs.committed == 'true'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          { echo 'Synced from the masters repo and committed to main.'; echo; echo '```'; cat out.txt; echo '```'; echo; echo 'Check the site still reads right, then close this issue.'; } > body.md
+          gh issue create --assignee '${{ github.repository_owner }}' --title "Masters updated $(date +%Y-%m-%d)" --body-file body.md
