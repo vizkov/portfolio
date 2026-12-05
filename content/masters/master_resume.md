@@ -6,17 +6,19 @@ location: Bangalore, India · Open to relocation
 links: https://www.linkedin.com/in/chawlasaksham, https://github.com/vizkov
 ---
 # Summary
-- [P00] Application Security · Business-Logic Exploitation · Threat Modelling · AI Security · LLM Automation
-- [P01] Application security consultant with 6.5+ years securing high-risk payments and large-scale financial systems.
-- [P04] Leads the Bangalore threat modelling practice, conducts peer reviews and provides technical oversight.
+- [P00] Application Security · Business-Logic Exploitation · Threat Modelling · AI Security · LLM Automation · Architecture Review · Secure Design Review · Cloud Security
+- [P01] 6.5+ years securing high-risk payments and large-scale financial systems.
+- [P04] Leads the Architecture Review practice for Bangalore delivery.
 - [P02] Performs goal-oriented security reviews of applications and AI platforms, focusing on business-logic exploitation.
+- [P15] Sets engagement scope, traces findings back to design assumptions, trust boundaries, and turns them into decisions across design, configuration and code.
 
 # Key achievements
-- [P14] Threat modelling leadership: Proposed the Bangalore threat modelling practice, built its methodology (STRIDE, OWASP Risk Rating) and an LLM workflow that cut assessment delivery from three weeks to one.
-- [P06] AI security: Found design flaws that could expose customer data in an enterprise-wide agentic AI platform, setting the scope for follow-on penetration testing.
-- [P05] Impact: Found and chained four flaws in a Fortune 100 bank's payment settlement platform leading to business-logic bypass; all accepted as high-severity risks and fixed before go-live.
-- [P08] Efficiency: Cut triage time by 50% with an exploit revalidation script that other assessors widely adopted, allowing deeper business-logic testing within the same SLAs.
-- [P12] Ownership: Took on the role of first point of contact for escalations and built technical runbooks that other delivery teams adopted, contributing to the team's Synopsys ACE Award for Customer Focus (2022).
+- [P14] Practice leadership: Appointed to lead the Bangalore practice for Architecture Review, enabling a service offering as part of Bangalore delivery, offloading backlogged EMEA/NAM teams operating at capacity.
+- [P06] Identity: Redesigned an AI platform's token model after finding a token-reuse flaw that exposed customer data and enabled unrestricted MCP/tool use, setting the scope for follow-on pentests that confirmed it exploitable.
+- [P05] Impact: Found an attack chain (XSS, state-validation, confused-deputy and integrity-check flaws) in a vendor-cleared platform; persuaded sceptical AppSec VPs of its impact before a critical release, all fixed before go-live.
+- [P16] Impact: Defined the redesign for a vendor-cleared payment platform's service trust (idempotent state validation, authorisation checks, registry ACLs, signed seed payloads), persuading sceptical VPs; applied before go-live.
+- [P17] AI Validation: Created an LLM workflow to validate AWS Threat Designer's threat models claim by claim against client evidence, cutting the standard SLA of assessment delivery from 15 days to 10 days.
+- [P12] Ownership: Took on responsibilities as point of contact for escalations and built runbooks that other delivery teams adopted, contributing to the team's Synopsys ACE Award for Customer Focus (2022).
 
 # Experience
 
@@ -25,28 +27,30 @@ links: https://www.linkedin.com/in/chawlasaksham, https://github.com/vizkov
 - [B32] Via 2025 acquisition from Synopsys/Black Duck
 
 ## Staff Consultant — Feb 2026 to Present
-- [B05] Provide technical oversight to a team of 4, including reviewing and testing AI-enabled web applications: chatbots, AI-assisted maker-checker workflows and internal agent registries.
-- [B03] Appointed to lead threat modelling and secure design review for the Bangalore practice; built an LLM workflow over the practice's knowledge base that prepares AWS Threat Designer's inputs and validates its outputs.
-- [B02] Led AI and cloud threat modelling, delivering three threat models spanning multiple systems on AWS, including an enterprise GenAI layer used by every internal team building agentic features.
-- [B20] Found a token-reuse design flaw, later confirmed exploitable, in an agent configuration platform's onboarding flow that could expose customer data through the LLM gateway and MCP-enabled support chatbot.
-- [B24] Identify niche edge cases from complex security requirements, map attack vectors by severity, likelihood and impact, and communicate risks effectively to owners, developers, managers and leadership.
+- [B05] Author secure-design reference (authentication, authorisation, JWT, input validation and API security) as the baseline for design reviews. Sign off on engagement scope and review deliverables across Bangalore delivery.
+- [B03] Built a workflow on retrieval over practice documentation, threat modelling, architecture risk analysis and cloud review skills, and MCP plugins that prime Threat Designer's inputs with client documents and guidance.
+- [B02] Specified controls for LLM gateways, agents and MCP tools after mapping trust boundaries (STRIDE, MAESTRO): RBAC and hashed API keys, signed specs, tool schemas, agent-action logs
+- [B20] Surfaced insecure design of user-scoped SSO tokens forwarded for service-to-service calls; redesigned with audience-scoped, sender-constrained, single-use, step-up tokens, DPoP binding, and revocation controls.
+- [B24] Provide technical oversight to a team of 4, including reviewing and testing AI-enabled web applications: chatbots, AI-assisted maker-checker workflows and internal agent registries.
 
 
 ## Consultant — Feb 2024 to Jan 2026
-- [B06] Found an attack chain (XSS, state-validation, confused-deputy and integrity-check flaws) in a platform another vendor had cleared; persuaded sceptical Payments and AppSec VPs of its impact before a critical release.
-- [B07] Provided technical oversight for a team of 8 assessors that delivered 100+ assessments with no missed SLAs and zero client escalations over 12 months, peer reviewing every deliverable and resolving their blockers.
+- [B33] Set validation, redaction and detection controls for sensitive data (PII/JWTs) to resolve shared-responsibility ownership gaps between application and platform teams, flagged by AI-assisted pentest reports.
+- [B34] Modelled insider-threat attack trees for internal systems, turning them into design controls and pentest scope; documented residual risk for risk owners, recommending whether to accept, defer or mitigate.
+- [B35] Specified key rotation and management practices, secure S3 setup, mTLS with certificate pinning, per-client OIDC scopes, schema validation and gateway rate limits for payment microservices on AWS.
+- [B07] Aligned design fixes across payments platforms with PCI DSS requirements; provided technical oversight to a team of 8 assessors who delivered 100+ VAPT engagements with no SLA misses in 12 months.
 - [B21] Coached the assessors to own their work and communicate proactively with stakeholders, following client trackers, keeping runbooks and effort logs, enabling them to lead client calls independently.
-- [B08] Automated exploit revalidation (Python) using internal vulnerability and bug bounty databases, cutting triage time per revalidation from a day to half a day.
+- [B08] Revalidated compensating controls across sibling codebases and shared services by automating exploit revalidation (Python) over internal vulnerability and bug bounty databases, halving triage time per revalidation.
 - [B29] Recovered an overdue assessment within a shortened deadline, demonstrating exploitation of missing authentication and a blind SSRF through automation (Python).
 
 ## Associate Consultant — Jun 2021 to Jan 2024
-- [B11] Derived scope from sparsely documented sources, correlated systemic findings (SAST/DAST/SCA/bug bounty) across multi-tenant, federated systems, traced them to code and guided remediation through to revalidation.
-- [B10] Delivered penetration testing, secure code review and secure design review across financial services, payments and internal systems, including insider-threat scenarios and APIs exposed to third-party consumers.
+- [B11] Wrote runbooks with technical guidance to identify business-logic flaws, gather scope requirements and consume secure design review and threat modelling output during VAPT and secure code reviews.
+- [B10] Led penetration testing, secure code review and secure design review across financial services; correlated systemic findings across multi-tenant and federated systems, guiding remediation to revalidation.
 - [B14] Mentored junior assessors through hands-on shadowing on attack chains, business-logic exploitation and risk communication with stakeholders.
 
 ## Senior Associate — Lucideus Technologies (now Safe Security) — New Delhi — Jun 2018 to Jul 2019
 - [B15] Ran an OWASP Top 10 workshop for 50 client developers to help them close out outstanding findings.
-- [B16] Wrote a white paper that was later adopted and shaped a thick-client security practice.
+- [B16] Wrote a white paper that was later adopted, and shaped a thick-client security practice.
 
 ## Projects and writing
 - [B17] [OSS](https://github.com/vizkov/oss): Secure code review methodology; submitted a code fix to an open-source VS Code extension.
@@ -57,11 +61,12 @@ links: https://www.linkedin.com/in/chawlasaksham, https://github.com/vizkov
 - [B19] Ran cybersecurity fundamentals sessions for young people from partner NGOs.
 
 # Skills
-- [K01] Application Security: Web and API Penetration Testing, Secure Code Review, Secure Design Review, Secure SDLC (SSDLC), SAST/DAST, Software Composition Analysis (SCA)
-- [K03] Threat Modelling: STRIDE, OWASP Risk Rating, Security Architecture Review
-- [K04] AI Security: OWASP Top 10 for LLM Applications, LLM-Assisted Security Workflows (Skills, MCP Plugins, RAG)
-- [K02] Vulnerability Management: Bug Bounty Triage, CVSS Risk Rating, Remediation Guidance, Attack-Chain Analysis
-- [K05] Cloud Security: AWS Configuration Review, Cloud Penetration Testing
+- [K03] Security Architecture: Threat Modelling, Architecture Risk Analysis, Secure Design Review, Trust-Boundary Analysis, STRIDE, OWASP Risk Rating, Attack Trees
+- [K04] AI Security: OWASP Top 10 for LLMs and Gen AI Apps, OWASP Top 10 for Agentic Applications, MAESTRO, AI Governance
+- [K05] Cloud Security: AWS (IAM, S3, KMS, Secrets Manager, API Gateway, EKS, Bedrock), Shared-Responsibility Model, Zero Trust, AWS Configuration Review, Container Configuration Review
+- [K09] Identity and API Security: OIDC Scopes, Mutual TLS (mTLS), Sender-Constrained Tokens (DPoP), JWT Security, Schema Validation, API Gateway Security
+- [K01] Application Security: Secure SDLC (SSDLC), Secure Code Review, SAST/DAST, Software Composition Analysis (SCA), Web and API Penetration Testing
+- [K02] Vulnerability Management: CVSS Risk Rating, Attack-Chain Analysis, Remediation Guidance, Bug Bounty Triage
 - [K08] Standards and Protocols: OWASP Top 10, PCI DSS, Networking and Web Fundamentals (HTTP, DNS, TCP/IP)
 - [K06] Tools: Burp Suite, Invicti, SQLMap, Nmap, Checkmarx, Sonatype, AWS Threat Designer
 - [K07] Languages: Java, Python, JavaScript, TypeScript (Node.js), Bash, C/C++

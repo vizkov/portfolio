@@ -17,12 +17,18 @@
 - I spent the first days on developer documentation, design reviews, earlier threat models and several codebases, including components just outside scope.
 - That's where I found four chained high-severity flaws: an XSS through a legacy UI service that was still active and had never been decommissioned; insecure state validation in the subscriber-push configuration; loosely coupled service-to-service calls with a confused-deputy pattern; and a missing integrity check that let payment details meant to be immutable be edited.
 - I tested and exploited the chain to confirm it.
+- I then recommended design changes, which the team incorporated before go-live:
+  - secure workflow state validation: idempotent operations, service-to-service authorisation checks, payload validation at every transition boundary, and explicit transition maps that store authoritative states keyed by workflow/entity ID;
+  - strict ACLs and namespace isolation for the bootstrapping service registry;
+  - signing and validating seed payloads;
+  - an integrity check for the payment data that was meant to be immutable;
+  - for the plaintext relay (the same service passed payment data through the UI service in plaintext): service-side channels, hashed entities for reference, and encryption if the UI relay was a hard requirement. No PCI DSS requirement was cited for this one: do not claim one.
 - The client pushed back, with hesitancy as well as urgency: the components had previously been cleared, and go-live was close. The Payments and AppSec VPs doubted the finding because a vendor had cleared the platform.
 - I then walked the AppSec VPs, the Payments SVP, product owners and developers through the chain, with live exploit demonstrations, and showed which of the earlier review's assumptions didn't hold.
 
 **Result:**
 
-- The demonstrations turned the pushback into acceptance: the bank accepted all four findings and they were fixed before go-live.
+- The demonstrations turned the pushback into acceptance: the bank accepted all four findings and they were fixed before go-live, and the team incorporated all the design changes I recommended. My input changed the go-live outcome on this engagement only; no other case.
 - At the mid-2025 renewal, the client manager's case turned on how many high-severity, business-logic and chained findings we had delivered.
 - Chained business-logic cases are hard to find on applications that several vendors have tested year after year, and this one came out of a single assessment.
 - It was a major part of that case, along with the team's other work.
@@ -58,8 +64,12 @@
 - **PCI DSS:** on the bank account (assessor from 2022, now technical oversight) I tested payment systems in PCI DSS scope with vulnerability assessment and penetration testing, secure code review and secure design review, including insider-threat, goal-oriented and business-logic scenarios. I tested the systems; I did not decide what was in PCI scope. No PCI assessor or audit claim; do not use "extensive" or "very familiar".
 - **What I tested in the payment systems (all explainable in detail):** how secrets and keys were stored (key vaults); APIs exposed to third-party consumers, including federated systems; file-based batches between merchants and the platform (incoming transactions and settlements, and outgoing); fraud and abuse scenarios; and onboarding and migration in multi-tenant systems, including moving customers from one system to another.
 - **Not claimed:** HSMs or tokenisation, 3-D Secure or SCA (I tested MFA, not the card-payment confirmation step), KYC identity checks, and regulation by name (PSD2, DORA, EBA: unsure whether the reports named any).
-- **Insider threat:** a testing scenario on the bank account; there was no insider-threat system that I tested.
-- **Threat models:** at the time of the assessments I reviewed the threat models of two flows (network and partner settlements, a payments flow; and savings and deposits with money movement, a banking flow); I did not build them. Before April 2026 I did build threat models, for systems other than payments (which systems and when are not recorded).
+- **Insider threat:** a testing scenario on the bank account. I never worked on an "insider-threat system"; I modelled insider-threat scenarios: attack trees in threat models I delivered for internal-only systems used by internal employees, turned into design controls and pentest scope.
+- **Client placeholder:** "the bank" stands for the client; my penetration testing, secure code review and secure design review work (CV B10) covered financial services.
+- **Threat models and design reviews:** from 2024 I built threat models and secure design reviews for payments and financial systems (no count recorded, never claim one). I also worked from the client's data-flow and architecture diagrams and drew my own.
+- **Design recommendations in assessments:** key rotation and key-management practices and secure S3 configuration for a payments service, under the AWS shared-responsibility model; and, for assessments with service-to-service calls (especially internal, non-internet-facing): mTLS authentication with TLS security and certificate pinning/validation, per-client scopes with OIDC tokens in federated setups, schema validation for workflow-based business logic, and usage-based rate limits at gateways. I recommended these; the team or client implemented them. Which engagement and when are not recorded beyond the Consultant years. I also aligned design fixes for payment platforms with PCI DSS requirements (CV B07); no PCI requirement was cited for the plaintext relay above.
+- **Cloud and identity depth (interview limits):** I can explain IAM, S3, KMS, Secrets Manager, API Gateway, EKS, Bedrock and CloudWatch Logs. IAM is explainable but not something I designed: little IAM or ACL design experience. Containers: configuration review only. No Terraform or CloudFormation review. CI/CD: I only consumed SAST/SCA output. I have reviewed SSO/federation setups (no concrete example recorded).
+- **Not held:** design authority, architecture review board or CAB experience. No certifications held, in study or booked (CISSP, CCSP, SABSA, TOGAF, AWS Security Specialty). OSWE is covered in S08.
 - **Years:** I have 6+ years of hands-on penetration testing (my figure). Testing roles span about 6.5 calendar years (Lucideus Jun 2018 to Jul 2019, then Jun 2021 onward); technical oversight began mid-2025, so the share spent testing personally is not measured.
 
 ## [S02] Recovering an escalated assessment
@@ -97,7 +107,7 @@
 
 - I became the first point of contact for escalations, working with assessors and project managers.
 - That showed me the root problem: people understood the SOW, SLAs and client expectations differently.
-- I listed the pain points, then built a training, lookup and feedback resource (technical runbooks and guidebooks) on the client's specific practices, so people could answer their own questions. I developed it over the years as an Associate Consultant; the revalidation work it covered was manual, before the Python scripts (S08).
+- I listed the pain points, then built a training, lookup and feedback resource (technical runbooks and guidebooks) on the client's specific practices, so people could answer their own questions. The runbooks give technical guidance on identifying business-logic flaws, gathering scope requirements, and using secure design review and threat modelling output during VAPT and secure code reviews (CV B11). I developed it over the years as an Associate Consultant; the revalidation work it covered was manual, before the Python scripts (S08).
 - To deliver successfully I had to chase and maintain cross-team relationships, understand their requirements, derive meaning and scope from complex and at times undocumented knowledge bases, and give the teams appropriate, tailor-fit recommendations (guidance, not controls I built) that kept time to remediate and turnaround low.
 
 **Result:**
@@ -149,6 +159,8 @@
 
 **Result:** The final decision was a compromise in favour of the client relationship. It wasn't the outcome I argued for, but the developer walkthrough meant the client understood the real risk.
 
+**My role in the decision:** I advised and documented the risk, contributed to the discussion and saw the outcome; I did not decide. In design reviews the same applies to residual risk: I document it for the risk owners and recommend whether to accept, defer or mitigate.
+
 **Lesson:** Doing right by the client and keeping them happy can conflict. I make my case with evidence, then commit to the decision once it's made.
 
 **Say this clearly:** "Disagree and commit" is what they're testing. Show you argued your case with evidence, accepted the decision, and didn't escalate further.
@@ -182,7 +194,16 @@
 
 **Action:**
 
-- I mapped trust boundaries across the gateway, agents and tools, then worked through the OWASP Top 10 for LLM Applications with STRIDE.
+- I mapped trust boundaries across the gateway, agents and tools, then worked through the OWASP Top 10 for LLM Applications with STRIDE and MAESTRO.
+- I specified controls for the LLM gateways, agents and MCP tools (I recommended them; the platform teams own implementation; which ones were not already in the platform's design is not recorded):
+  - spoofing: RBAC for the admin UI; a hashed virtual API key stored in RDS;
+  - tampering: Pydantic validation; hook misconfiguration checks; signed specs;
+  - model poisoning: version pinning; canary testing; model output validation;
+  - extraction: detection and labelling of PII to reduce LLM memorisation risk; PII and customer data kept out of LLM prompts;
+  - steering: strict tool input/output schemas; validating API calls and command execution;
+  - toxicity: human approvals; source attribution;
+  - regulation: documented opt-outs;
+  - logging: audit trails and agent-action logs.
 - The biggest risks were excessive agency, over-permissioned agents and MCP tools, supply chain, retrieval and embedding weaknesses, and unbounded consumption.
 - I also assessed their guardrails and governance.
 - The most serious finding was in the agent configuration platform, where app developers onboard and configure agents. I found it as part of the threat model, in a design walkthrough of the onboarding flow; I did not test it live.
@@ -192,10 +213,13 @@
 **Result:**
 
 - The findings set the scope of the follow-on penetration testing in the contract extension.
-- After the readout call the client's development teams tested the flaw internally and confirmed the whole finding exploitable (the token reuse as well as the excessive agency and over-permissioned agents), and cited that as their reason for the follow-on penetration test.
+- After the readout call the client's development teams tested the flaw internally and confirmed the whole finding exploitable (the token reuse as well as the excessive agency and over-permissioned agents), and cited that as their reason for the follow-on penetration test. The follow-on penetration tests, scoped from my findings, then confirmed it exploitable (CV P06).
+- I recommended the redesigned token model (the CV says "redesigned"; the client implements it):
+  - service-to-service: sender-constrained (bound) tokens; short access-token lifetimes with audience and scope checks; single-use, nonce-backed tokens for sensitive actions;
+  - user session: step-up and nonce checks for high-risk actions; the JWT bound to the client with DPoP; gateway session version and revocation.
 - The fix is the client's: it is their system, so remediation and the decision to ask for revalidation are theirs. They have not come back for revalidation yet, so the fix is not yet verified.
 - The platform served every app developer and internal team in the enterprise building agentic features, and because the token reuse was a design flaw, every agent and MCP tool built on it was susceptible, creating an enterprise-wide attack surface.
-- I delivered three threat models spanning multiple customer-data systems across the bank's AWS estate.
+- I delivered three threat models spanning multiple customer-data systems across the bank's AWS estate: (1) an AI data-aggregator platform interacting with multiple data sources, transforming the data and serving consumers; (2) a platform serving customer data to different services for different purposes; (3) a GenAI layer with an agent-configuration platform and an application consuming the customer platform's services, including a chatbot serving support teams' search queries.
 - The first of those three was the first threat model delivered from Bangalore, using our new methodology with the existing AI-assisted tooling; I began building the LLM workflow during that first assessment, from the tool's shortcomings.
 - It made the threat modelling methodology and my initiative a success, which led to further convergence of Bangalore delivery for such engagements and to my official appointment.
 
@@ -235,7 +259,7 @@
 ### Related facts
 
 - **Motivation:** it came from OSWE (OffSec Web Expert) preparation and practice. I prepared for and attempted the exam; the certification is not held and is not claimed.
-- **B11 (Associate Consultant, June 2021 to January 2024, the bank's vulnerability management programme):** triaging bug bounty submissions; correlating SAST/DAST, software composition analysis (SCA) and code review findings in the bank's central risk platform; writing source-code-level remediation guidance; tracking fixes through revalidation.
+- **B11 (Associate Consultant, June 2021 to January 2024, the bank's vulnerability management programme):** triaging bug bounty submissions; correlating SAST/DAST, software composition analysis (SCA) and code review findings in the bank's central risk platform; writing source-code-level remediation guidance; tracking fixes through revalidation. (The CV's B10 now carries the correlation and revalidation; the CV's B11 is the runbooks, see S03.)
 - **NIST Cybersecurity Framework:** I know it. It was removed from the CV skills rows on 2026-11-25; where it was applied is not recorded.
 
 ## [S09] Building self-sufficient assessors
@@ -307,7 +331,7 @@
 **Result:**
 
 - The first threat model delivered from Bangalore used the methodology with the existing tooling; the workflow came from the shortcomings I saw there. I started building it during that first assessment, it became a workflow of its own when I started my next one, and it was improved over later assessments.
-- Delivering an assessment with Threat Designer but without the workflow took three weeks; with the workflow it took one week, because I could work through the tool's output faster. The two assessments compared were comparable in size, and the result held on later assessments (how many is not recorded; backs P14).
+- With the workflow, the time to deliver against the standard SLA fell from 15 days to 10 days (backs P14). I know it from a pilot I ran, a different pilot from the embellished AI integration one left out in the header (its size and dates are not recorded; never claim a count). The CV says it as "cutting the standard SLA of assessment delivery from 15 days to 10 days" (P17).
 - Output accuracy improved: system components and models became more accurate and rooted in the threat modelling scope, not in the system's design or architecture, so the data fit the security context.
 - Other assessors on other accounts have started using the workflow, and I am rolling the methodology out to more assessors.
 
@@ -318,7 +342,7 @@
 - "Which AI generates the threat models?" AWS Threat Designer. I don't replace it: my workflow primes its inputs and validates its output.
 - "Where do the models run, and what about client data?" The AWS tool's models are Claude, and the client signs off on the tooling before we use it. My part is the methodology around it; the checking runs in a different LLM from the tool's, and the client approved the tooling, including this workflow and the client data in it.
 - "How do you catch hallucinations?" Validating the tool's output against the same evidence is the core of the methodology; I don't treat its output as fact.
-- "What was the impact?" The first threat model delivered from Bangalore used the methodology with the existing tooling; the workflow grew out of it, and assessors have started using it. An assessment that took three weeks to deliver with Threat Designer but without the workflow took one week with it.
+- "What was the impact?" The first threat model delivered from Bangalore used the methodology with the existing tooling; the workflow grew out of it, and assessors have started using it. Delivery time against the standard SLA fell from 15 days to 10 days in a pilot I ran.
 - "Who owns it?" I built the LLM workflow and the runbooks around the tool. The other practice leads work on improving the AWS tool's configuration.
 
 ### Related facts
@@ -326,7 +350,8 @@
 - **Timing:** I delivered the three AI threat models between April and August 2026 (my Staff Consultant title dates from February 2026); the appointment to lead came after they succeeded. They were my own delivery as the assessor, not TO work.
 - **What I lead:** threat modelling, secure design review and architecture review ("architecture risk analysis" and "architecture review" are the same thing). The methodology is established on STRIDE and OWASP Risk Rating for what I have delivered so far.
 - **Practice TO work:** I am both practice lead and TO for assessments in the practice. My manager assigns me as TO, and assigns an assessor from another team, whenever there is a new assessment. As TO I review the deliverables, ensure the assessors understand and execute the methodology, and own the scope of each engagement (what is in or out of a threat model). Since October 2026 I have been assigned as TO for a secure design review assessment; for one threat modelling assessment I provided the scope of work, and no TO assignment has been made for it yet.
-- **Limits:** the TO work is a few days per assessment, on top of the bank team of 4 (B05) and separate from the team of 8 (S09). It is not line management, and for these assessments my feedback does not feed the assessors' performance reviews (unlike the bank teams in S09).
+- **Limits:** the TO work is a few days per assessment, on top of the bank team of 4 (B24) and separate from the team of 8 (S09). It is not line management, and for these assessments my feedback does not feed the assessors' performance reviews (unlike the bank teams in S09).
+- **Documentation I wrote:** the methodology is a written document, template and checklist in Confluence, used by other assessors on other accounts. After my appointment I also authored secure-design-review guidance in Confluence: how to scope an SDR, how to execute one, and how to apply secure remediation practices (authentication, authorisation, JWTs, input validation, API security), used on other accounts for the SDR/TM offering. No page count recorded. As TO I sign off on engagement scope and review deliverables across Bangalore delivery (CV B05). I have run internal sessions on threat modelling and secure design for colleagues, not for stakeholders (no headcount recorded).
 - **Sign-off:** my manager appointed me practice lead; his manager is the director, who signed off the service line, not the methodology.
 
 ## [S11] Thick-client research at Lucideus
@@ -361,3 +386,26 @@ Context for reviewers, never copied into the CV or letters: the gap between Luci
 - I am a keen fan of workflow automation and integration platforms (iPaaS), and the simplicity of no-code workflow orchestration appeals to me.
 - I have spent many hours automating tasks in my own life: to-dos (Trello), note taking (Obsidian), LLM assistants (Claude) and calendars, connected into an automation tailored for convenience.
 - It shows in projects built for personal goals: job-radar (above); nexus, a private repo, a gamified personal productivity engine built as a Trello Power-Up in TypeScript, with its own Claude Code automation pipeline (hooks, skills, git hooks, a plugin); and SuBot (https://github.com/vizkov/SuBot), a public design-only repo for an AI application security assistant that normalises scanner output, reasons over it with AI and needs a human to approve every action (never built or run).
+
+## [S13] Logged tokens and the shared-responsibility gap
+
+**Themes:** Ownership gaps between teams, challenging a fix, cloud shared responsibility.
+
+**Situation:**
+
+- An AI-assisted pentest report flagged a payments service for insecure log storage: its JWT access tokens were logged to CloudWatch Logs, and the report built multiple attack chains from them.
+- The application team deferred the fix to the platform team as outside their scope and ownership.
+- The same pattern recurred across AI-assisted pentest reports on sensitive data (PII as well as JWTs), and I set validation, redaction and detection controls for it (CV B33); the CloudWatch case below is the worked example. No count or other cases recorded.
+- Which engagement and when are not recorded beyond my Consultant years (Feb 2024 to Jan 2026, per the CV).
+
+**Task:** Get the finding properly closed, not just closed on paper.
+
+**Action:**
+
+- The platform team added a customer-managed KMS key (CMK) to the log group and sent the fix for revalidation.
+- In revalidation I showed that a threat actor could still fetch and decrypt the logs in the console.
+- I recommended token redaction at the service layer and automatic detection of tokens in logs, and set validation, redaction and detection controls for sensitive data (PII, JWTs) more widely.
+
+**Result:** Both were implemented (by the teams; I recommended and revalidated).
+
+**Lesson:** Encryption at rest does not fix data that should not be logged at all, and an ownership gap between application and platform teams hides findings.
